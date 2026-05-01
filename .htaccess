@@ -1,0 +1,18 @@
+# Cegah akses ke file .env
+<Files ".env">
+    Order allow,deny
+    Deny from all
+</Files>
+
+# Cegah directory listing (menampilkan daftar file)
+Options -Indexes
+
+# Cegah akses ke folder sql/ (berisi dump database)
+RewriteEngine On
+RewriteRule ^sql/ - [F,L]
+
+# Cegah akses langsung ke README dan dokumentasi lainnya (opsional tapi disarankan)
+<FilesMatch "^(CARA_JALANKAN\.md|README\.md|STRUKTUR\.md|data\.csv)$">
+    Order allow,deny
+    Deny from all
+</FilesMatch>

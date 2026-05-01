@@ -1,0 +1,37 @@
+# ── SENSITIVE DATA ──────────────────────────────────────────
+# JANGAN PERNAH push file ini ke repository publik!
+.env
+.env.local
+.env.*.local
+
+# ── DATASET & SQL ────────────────────────────────────────────
+# File CSV besar (140rb+ data) tidak cocok di Git
+data.csv
+*.csv
+*.sql
+sql/
+
+# ── LOGS & CACHE ─────────────────────────────────────────────
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.cache/
+
+# ── SYSTEM FILES ─────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ── IDE/EDITOR ───────────────────────────────────────────────
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+.project
+.settings/
+
+# ── MISC ─────────────────────────────────────────────────────
+node_modules/
+temp/
+tmp/

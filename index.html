@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AlumnusTrace</title>
+    <link rel="icon" type="image/png" href="img/favicon.png">
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&family=Cormorant+Garamond:wght@500;600;700&display=swap"
+        rel="stylesheet">
+
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Data Processing -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Cormorant Garamond', 'serif']
+                    },
+                    colors: {
+                        brand: { 50: '#f8f3e6', 100: '#efe3bd', 500: '#d4af37', 600: '#b08c22', 700: '#85691a', 900: '#1b1709' },
+                        accent: { 500: '#4c7c74', 600: '#385f59' },
+                        dark: { bg: '#050505', card: '#111316', border: '#2a2924' }
+                    },
+                    animation: {
+                        'fade-in': 'fadeIn 0.5s ease-out',
+                        'slide-up': 'slideUp 0.5s ease-out',
+                        'float': 'float 9s ease-in-out infinite',
+                        'pulse-slow': 'pulseSlow 6s ease-in-out infinite'
+                    },
+                    keyframes: {
+                        fadeIn: { '0%': { opacity: '0' }, '100%': { opacity: '1' } },
+                        slideUp: { '0%': { opacity: '0', transform: 'translateY(20px)' }, '100%': { opacity: '1', transform: 'translateY(0)' } },
+                        float: {
+                            '0%, 100%': { transform: 'translate3d(0, 0, 0)' },
+                            '50%': { transform: 'translate3d(0, -18px, 0)' }
+                        },
+                        pulseSlow: {
+                            '0%, 100%': { opacity: '0.55', transform: 'scale(1)' },
+                            '50%': { opacity: '0.95', transform: 'scale(1.08)' }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+
+<body class="app-shell text-slate-800 font-sans antialiased overflow-x-hidden min-h-screen flex flex-col">
+    <canvas id="cursorCanvas" class="cursor-canvas" aria-hidden="true"></canvas>
+    <div class="ambient-grid" aria-hidden="true"></div>
+    <div class="ambient-orb orb-one" aria-hidden="true"></div>
+    <div class="ambient-orb orb-two" aria-hidden="true"></div>
+    <div class="ambient-orb orb-three" aria-hidden="true"></div>
+    <div class="ambient-line" aria-hidden="true"></div>
+
+    <!-- LOGIN OVERLAY -->
+    <div id="loginOverlay" class="fixed inset-0 z-50 flex transition-opacity duration-700 bg-slate-50">
+        <!-- Panel Kiri: Animasi & Info (Hanya di layar besar) -->
+        <div class="hidden lg:flex w-1/2 relative bg-[#0f2530] overflow-hidden flex-col items-center justify-center p-12">
+            <!-- Background Pola Modern -->
+            <div class="absolute inset-0 bg-[linear-gradient(rgba(75,169,179,0.06)_1px,transparent_1px),linear-gradient(90deg,rgba(75,169,179,0.06)_1px,transparent_1px)] bg-[size:40px_40px] [mask-image:radial-gradient(ellipse_80%_80%_at_50%_50%,#000_20%,transparent_100%)]"></div>
+            
+            <!-- Glow Bulat Abstrak -->
+            <div class="absolute top-0 right-0 w-96 h-96 bg-[#4ba9b3]/20 rounded-full blur-[100px] -translate-y-1/2 translate-x-1/2 animate-pulse"></div>
+            <div class="absolute bottom-0 left-0 w-96 h-96 bg-[#36848c]/30 rounded-full blur-[120px] translate-y-1/2 -translate-x-1/3"></div>
+
+            <!-- Konten Dekoratif -->
+            <div class="relative z-10 w-full max-w-lg text-center flex flex-col items-center">
+                <div class="w-24 h-24 bg-white/5 backdrop-blur-xl rounded-[2rem] border border-white/10 flex items-center justify-center mb-10 shadow-[0_0_50px_rgba(75,169,179,0.2)] animate-[bounce_4s_infinite]">
+                    <i class="fa-solid fa-graduation-cap text-5xl text-[#64d0db] drop-shadow-[0_0_15px_rgba(100,208,219,0.6)]"></i>
+                </div>
+                <h2 class="text-4xl lg:text-5xl font-display font-bold text-white mb-6 leading-tight tracking-tight">
+                    Penelusuran <br>
+                    <span class="text-transparent bg-clip-text bg-gradient-to-r from-[#64d0db] to-[#4ba9b3]">Alumni Cerdas</span>
+                </h2>
+                <p class="text-slate-400 text-lg leading-relaxed max-w-md mx-auto">
+                    Platform analitik terintegrasi untuk melacak, mengelola, dan memvalidasi rekam jejak lulusan dengan akurasi dan kecepatan tinggi.
+                </p>
+                
+                <!-- Ornamen Garis -->
+                <div class="mt-12 flex gap-3">
+                    <div class="w-12 h-1.5 rounded-full bg-[#4ba9b3]"></div>
+                    <div class="w-3 h-1.5 rounded-full bg-[#4ba9b3]/30"></div>
+                    <div class="w-3 h-1.5 rounded-full bg-[#4ba9b3]/30"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Panel Kanan: Form Login -->
+        <div class="w-full lg:w-1/2 flex items-center justify-center p-6 sm:p-12 relative overflow-hidden bg-white">
+            <!-- Dekorasi Tipis di Kanan -->
+            <div class="absolute top-0 right-0 w-full h-full bg-[radial-gradient(circle_at_top_right,rgba(75,169,179,0.06),transparent_50%)] pointer-events-none"></div>
+            
+            <div class="w-full max-w-md relative z-10 transform transition-transform duration-500 animate-slide-up">
+                <div class="text-center mb-10">
+                    <div class="inline-flex items-center justify-center w-20 h-20 rounded-[1.5rem] bg-white border border-slate-100 mb-6 shadow-[0_10px_30px_rgba(75,169,179,0.12)] overflow-hidden lg:hidden">
+                        <img src="img/logo-icon.png?v=2" alt="AlumnusTrace" class="w-12 h-12 object-contain">
+                    </div>
+                    <div class="text-[10px] font-bold tracking-[0.2em] text-[#4ba9b3] uppercase mb-3">Portal Akses Administrator</div>
+                    <h1 class="text-3xl sm:text-4xl font-black text-slate-800 tracking-tight font-display mb-3">Pusat <span class="text-[#4ba9b3]">AlumnusTrace</span></h1>
+                    <p class="text-slate-500 text-sm">Silakan masuk menggunakan kredensial sistem Anda</p>
+                </div>
+                
+                <form id="loginForm" class="space-y-6">
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-2">Username</label>
+                        <div class="relative group">
+                            <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none transition-colors group-focus-within:text-[#4ba9b3]">
+                                <i class="fa-solid fa-user text-slate-400 group-focus-within:text-[#4ba9b3] transition-colors"></i>
+                            </div>
+                            <input id="usernameInput" name="username" type="text" required autocomplete="username" placeholder="Masukkan username admin"
+                                class="block w-full pl-11 pr-4 py-3.5 border border-slate-200 rounded-2xl bg-slate-50 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#4ba9b3]/40 focus:border-[#4ba9b3] focus:bg-white transition-all text-sm font-semibold shadow-sm hover:border-slate-300">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-2">Password</label>
+                        <div class="relative group">
+                            <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none transition-colors group-focus-within:text-[#4ba9b3]">
+                                <i class="fa-solid fa-lock text-slate-400 group-focus-within:text-[#4ba9b3] transition-colors"></i>
+                            </div>
+                            <input id="passwordInput" name="password" type="password" required autocomplete="current-password" placeholder="Masukkan password"
+                                class="block w-full pl-11 pr-4 py-3.5 border border-slate-200 rounded-2xl bg-slate-50 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#4ba9b3]/40 focus:border-[#4ba9b3] focus:bg-white transition-all text-sm font-semibold shadow-sm hover:border-slate-300">
+                        </div>
+                    </div>
+                    <p id="loginError" class="hidden text-xs text-rose-600 bg-rose-50 border border-rose-200 px-4 py-3 rounded-xl font-semibold flex items-center gap-2">
+                        <i class="fa-solid fa-circle-exclamation text-rose-500"></i> <span class="error-text">Kredensial tidak sesuai.</span>
+                    </p>
+                    <button type="submit" class="w-full py-4 px-4 rounded-2xl text-[15px] font-bold text-white bg-gradient-to-r from-[#4ba9b3] to-[#36848c] hover:from-[#3f939c] hover:to-[#2c5961] transition-all transform hover:-translate-y-0.5 active:scale-[0.98] shadow-[0_12px_25px_rgba(75,169,179,0.3)] mt-4">
+                        Masuk ke Sistem
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN APP -->
+    <div id="mainContent"
+        class="relative z-10 flex flex-col flex-1 min-h-screen opacity-0 transition-opacity duration-700 bg-transparent">
+
+        <div class="flex-1 p-4 md:p-6 lg:p-8 custom-scrollbar page-shell">
+            <div class="hero-viewport">
+                <!-- ── Top Navbar ─────────────────────────────────── -->
+                <div
+                    class="glass rounded-full border border-white/10 px-5 py-2.5 flex items-center justify-between gap-4 mx-auto max-w-5xl w-full">
+                    <div class="flex items-center gap-3">
+                        <div
+                            class="w-9 h-9 rounded-xl bg-white/90 flex items-center justify-center overflow-hidden border border-white/80 shadow-sm">
+                            <img src="img/logo-icon.png" alt="AlumnusTrace" class="w-7 h-7 object-contain">
+                        </div>
+                        <span
+                            class="text-sm font-bold text-white font-display tracking-wide hidden sm:block">AlumnusTrace</span>
+                    </div>
+                    <div class="flex items-center gap-2.5">
+                        <div
+                            class="hidden sm:flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-white/8 border border-white/10">
+                            <img src="https://ui-avatars.com/api/?name=Administrator&background=d4af37&color=fff"
+                                alt="Administrator" class="w-7 h-7 rounded-full border border-brand-400/40">
+                            <div class="leading-tight">
+                                <p class="text-[11px] font-semibold text-white">Administrator</p>
+                                <p class="text-[9px] text-slate-400">adminputra@school.ac.id</p>
+                            </div>
+                        </div>
+                        <button id="logoutBtn"
+                            class="group inline-flex items-center justify-center gap-1.5 h-8 px-4 text-[11px] text-white/50 hover:text-rose-700 bg-transparent hover:bg-rose-100/80 rounded-full transition-all duration-300 font-medium leading-none">
+                            <span>Logout</span>
+                            <i
+                                class="fa-solid fa-arrow-right-from-bracket text-[10px] opacity-60 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all duration-200"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- ── Floating Search Bar (Fixed, appears on scroll) ─────────────────── -->
+                <div id="floatingSearchBar" class="fixed top-6 left-1/2 -translate-x-1/2 z-[60] w-full max-w-2xl px-4 transition-all duration-500 opacity-0 -translate-y-12 pointer-events-none shadow-[0_20px_40px_rgba(75,169,179,0.15)] rounded-full">
+                    <div class="flex items-center bg-white/95 backdrop-blur-xl border border-white/80 rounded-full px-2 py-1.5 ring-1 ring-slate-900/5">
+                        <div class="relative flex-1 min-w-0">
+                            <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                                <i class="fa-solid fa-magnifying-glass text-[#4ba9b3] text-sm"></i>
+                            </div>
+                            <input id="searchInput" type="text" placeholder="Cari nama, NIM, atau program studi..."
+                                class="w-full bg-transparent border-none outline-none pl-11 pr-4 py-2.5 text-sm font-semibold text-slate-800 placeholder-slate-400 focus:ring-0">
+                            <button id="clearSearchBtn"
+                                class="absolute inset-y-0 right-0 pr-4 flex items-center text-slate-400 hover:text-rose-500 transition-colors hidden">
+                                <i class="fa-solid fa-xmark text-sm"></i>
+                            </button>
+                        </div>
+
+                        <div class="h-6 w-px bg-slate-200/80 mx-2 hidden sm:block flex-shrink-0"></div>
+
+                        <div class="relative flex-shrink-0 group">
+                            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                <i class="fa-solid fa-filter text-[#4ba9b3] text-xs transition-transform group-hover:scale-110"></i>
+                            </div>
+                            <select id="statusFilter" class="bg-transparent border-none outline-none pl-8 pr-8 py-2.5 text-sm font-bold text-[#36848c] cursor-pointer appearance-none hover:text-[#2c5961] focus:ring-0">
+                                <option value="">Semua Status</option>
+                                <option value="Tervalidasi">Terverifikasi</option>
+                                <option value="Perlu Divalidasi">Menunggu Verifikasi</option>
+                                <option value="Data Abu-Abu">Data Minim</option>
+                            </select>
+                            <div class="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none">
+                                <i class="fa-solid fa-chevron-down text-slate-400 text-[10px]"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ── Hero Content (floating on background) ──────── -->
+                <div
+                    class="flex-1 flex flex-col items-center justify-center text-center px-6 py-10 max-w-4xl mx-auto w-full">
+                    <div
+                        class="inline-flex items-center justify-center w-[4.5rem] h-[4.5rem] rounded-[1.6rem] bg-white/80 border border-white/70 shadow-[0_18px_35px_rgba(118,170,181,0.12)] backdrop-blur-md overflow-hidden mb-6">
+                        <img src="img/logo-icon.png" alt="AlumnusTrace" class="w-12 h-12 object-contain">
+                    </div>
+
+                    <h2
+                        class="text-base sm:text-lg font-bold text-slate-800 tracking-[0.22em] uppercase font-display mb-2">
+                        AlumnusTrace</h2>
+                    <div class="eyebrow-label mx-auto mb-6">SISTEM PENELUSURAN ALUMNI</div>
+
+                    <h1
+                        class="text-3xl sm:text-4xl lg:text-[3.4rem] lg:leading-[1.15] font-bold font-display text-slate-900 leading-tight mb-5">
+                        Penelusuran Alumni<br class="hidden sm:block"> yang Rapi, Ringan,<br class="hidden sm:block">
+                        dan Elegan
+                    </h1>
+
+                    <p class="text-sm sm:text-base text-slate-500 max-w-2xl mx-auto leading-relaxed mb-8">
+                        Antarmuka ini dirancang untuk memudahkan verifikasi, pencarian, dan peninjauan arsip alumni
+                        dengan tampilan yang modern, tenang, dan mudah dibaca.<br>
+                        <span class="text-slate-400">Diverifikasi oleh administrator, untuk institusi.</span>
+                    </p>
+
+                    <div class="flex flex-wrap items-center justify-center gap-3">
+                        <span
+                            class="px-5 py-2.5 rounded-full bg-slate-800/90 text-white text-xs font-semibold shadow-lg flex items-center gap-2">
+                            <i class="fa-solid fa-magnifying-glass text-[10px]"></i>Pencarian cepat
+                        </span>
+                        <span
+                            class="px-5 py-2.5 rounded-full bg-white/90 border border-slate-200 text-slate-700 text-xs font-semibold shadow-sm">Validasi
+                            terarah</span>
+                        <span
+                            class="px-5 py-2.5 rounded-full bg-white/90 border border-slate-200 text-slate-700 text-xs font-semibold shadow-sm">Detail
+                            lengkap</span>
+                    </div>
+                </div>
+
+                <!-- Scroll hint -->
+                <div class="hero-scroll-hint" id="scrollHint">
+                    <span class="text-[11px] font-semibold text-slate-400 tracking-widest uppercase">Jelajahi
+                        Data</span>
+                    <i class="fa-solid fa-chevron-down text-sm text-[#4ba9b3]"></i>
+                </div>
+            </div>
+
+            <div class="grid gap-6 xl:grid-cols-[320px_minmax(0,1fr)] items-start">
+                <aside class="space-y-6 xl:sticky xl:top-6 scroll-reveal-child" style="transition-delay: 0.1s">
+                    <section class="glass rounded-[2rem] border border-white/10 p-5 bg-white/5">
+                        <div class="eyebrow-label mb-3">RANGKUMAN DATA</div>
+                        <h3 class="text-lg font-bold text-white font-display">Ikhtisar Kondisi</h3>
+                        <p class="text-sm text-slate-400 mt-2 leading-relaxed">Empat indikator berikut menunjukkan
+                            sebaran status data alumni pada saat ini.</p>
+                    </section>
+
+                    <div id="view-stats" class="grid grid-cols-2 xl:grid-cols-1 gap-4">
+                        <div
+                            class="glass futuristic-card accent-cyan rounded-3xl p-6 hover:-translate-y-1 transition-transform">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <p class="text-sm font-medium text-slate-400 mb-1">Terverifikasi</p>
+                                    <h3 class="text-3xl font-bold text-white font-display" id="statValid">0</h3>
+                                    <p class="text-xs text-[#4ba9b3] mt-2"><i class="fa-solid fa-arrow-up mr-1"></i>Data
+                                        siap digunakan</p>
+                                </div>
+                                <div class="p-3 bg-[#4ba9b31a] rounded-2xl border border-[#4ba9b34d]"><i
+                                        class="fa-solid fa-user-check text-[#4ba9b3] text-2xl"></i></div>
+                            </div>
+                        </div>
+                        <div
+                            class="glass futuristic-card accent-amber rounded-3xl p-6 hover:-translate-y-1 transition-transform">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <p class="text-sm font-medium text-slate-400 mb-1">Menunggu Verifikasi</p>
+                                    <h3 class="text-3xl font-bold text-white font-display" id="statNeedValidation">0
+                                    </h3>
+                                    <p class="text-xs text-[#d4af37] mt-2"><i class="fa-solid fa-clock mr-1"></i>Belum
+                                        difilter</p>
+                                </div>
+                                <div class="p-3 bg-[#d4af371a] rounded-2xl border border-[#d4af374d]"><i
+                                        class="fa-solid fa-user-clock text-[#d4af37] text-2xl"></i></div>
+                            </div>
+                        </div>
+                        <div
+                            class="glass futuristic-card accent-slate rounded-3xl p-6 hover:-translate-y-1 transition-transform">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <p class="text-sm font-medium text-slate-400 mb-1">Data Proses</p>
+                                    <h3 class="text-3xl font-bold text-white font-display" id="statProcessing">0</h3>
+                                    <p class="text-xs text-[#4c7c74] mt-2"><i
+                                            class="fa-solid fa-circle-half-stroke mr-1"></i>Perlu penyempurnaan</p>
+                                </div>
+                                <div class="p-3 bg-[#4c7c741a] rounded-2xl border border-[#4c7c744d]"><i
+                                        class="fa-solid fa-user-pen text-[#4c7c74] text-2xl"></i></div>
+                            </div>
+                        </div>
+                        <div
+                            class="glass futuristic-card accent-rose rounded-3xl p-6 hover:-translate-y-1 transition-transform">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <p class="text-sm font-medium text-slate-400 mb-1">Belum Terpetakan</p>
+                                    <h3 class="text-3xl font-bold text-white font-display" id="statNotFound">0</h3>
+                                    <p class="text-xs text-[#f43f5e] mt-2"><i
+                                            class="fa-solid fa-triangle-exclamation mr-1"></i>Memerlukan penelusuran</p>
+                                </div>
+                                <div class="p-3 bg-[#f43f5e1a] rounded-2xl border border-[#f43f5e4d]"><i
+                                        class="fa-solid fa-user-slash text-[#f43f5e] text-2xl"></i></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <section class="glass rounded-[2rem] border border-white/10 p-5 bg-white/5">
+                        <div class="eyebrow-label mb-3">ALUR KERJA</div>
+                        <p class="text-sm text-slate-400 leading-relaxed">Gunakan pencarian untuk menyaring data, pilih
+                            status untuk memusatkan telaah, lalu buka detail untuk meninjau informasi alumni secara
+                            lengkap.</p>
+                    </section>
+                </aside>
+
+                <main class="space-y-6 min-w-0 scroll-reveal-child" style="transition-delay: 0.25s">
+                    <div id="view-table"
+                        class="glass rounded-[2rem] border border-white/10 shadow-2xl overflow-hidden flex flex-col futuristic-panel">
+                        <div class="p-5 border-b border-white/10 bg-white/5 space-y-4">
+                            <div class="flex items-center justify-between gap-4">
+                                <div class="flex-shrink-0">
+                                    <div class="eyebrow-label mb-2">INDUK DATA ALUMNI</div>
+                                    <h3 class="text-lg font-bold text-white font-display">Katalog Alumni</h3>
+                                </div>
+                            </div>
+
+                            <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+                                <div id="searchResultInfo"
+                                    class="hidden text-xs text-brand-300 bg-brand-500/10 px-3 py-1.5 rounded-full border border-brand-400/20 w-fit">
+                                    <i class="fa-solid fa-filter mr-1"></i>
+                                    <span id="searchResultText">Menampilkan hasil pencarian</span>
+                                </div>
+                                <div id="dataLoader"
+                                    class="flex items-center text-brand-300 bg-brand-500/10 px-3 py-1.5 rounded-full border border-brand-400/20 w-fit">
+                                    <i class="fa-solid fa-circle-notch fa-spin mr-2"></i>
+                                    <span class="text-sm font-medium" id="loaderText">Menyiapkan data...</span>
+                                </div>
+                            </div>
+
+                            <div id="fileInputContainer"
+                                class="hidden flex flex-col gap-4 p-4 bg-white/5 rounded-2xl border border-white/10 backdrop-blur-xl">
+                                <p class="text-sm text-slate-300">Sumber data belum terbaca otomatis. Silakan unggah
+                                    berkas secara manual:</p>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-xs font-medium text-slate-400 mb-2">Berkas
+                                            Excel</label>
+                                        <input type="file" id="excelFileInput" accept=".xlsx,.xls"
+                                            class="w-full text-xs text-slate-400 file:mr-2 file:px-3 file:py-1.5 file:rounded-full file:border-0 file:text-xs file:font-medium file:bg-brand-600 file:text-white hover:file:bg-brand-500 cursor-pointer">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-medium text-slate-400 mb-2">Berkas CSV</label>
+                                        <input type="file" id="csvFileInput" accept=".csv"
+                                            class="w-full text-xs text-slate-400 file:mr-2 file:px-3 file:py-1.5 file:rounded-full file:border-0 file:text-xs file:font-medium file:bg-accent-500 file:text-white hover:file:bg-accent-600 cursor-pointer">
+                                    </div>
+                                </div>
+                                <button id="processFilesBtn"
+                                    class="px-4 py-2 bg-gradient-to-r from-brand-500 via-accent-500 to-brand-700 hover:from-brand-400 hover:via-accent-600 hover:to-brand-600 text-white text-sm font-semibold rounded-2xl transition-colors shadow-[0_12px_24px_rgba(212,175,55,0.18)]">
+                                    <i class="fa-solid fa-upload mr-2"></i>Unggah dan Proses
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="overflow-x-auto custom-scrollbar">
+                            <table class="w-full text-left text-sm text-slate-200 futuristic-table">
+                                <thead class="text-[11px] sm:text-xs text-slate-500 uppercase tracking-[0.15em] bg-slate-50/80 border-b border-slate-200">
+                                    <tr>
+                                        <th class="px-4 sm:px-6 py-4 font-bold">Nama Lulusan</th>
+                                        <th class="px-4 sm:px-6 py-4 font-bold">NIM</th>
+                                        <th class="px-4 sm:px-6 py-4 font-bold">Fakultas / Program Studi</th>
+                                        <th class="px-4 sm:px-6 py-4 font-bold">Tahun Kelulusan</th>
+                                        <th class="px-4 sm:px-6 py-4 font-bold">Jejak Data</th>
+                                        <th class="px-4 sm:px-6 py-4 font-bold text-right sticky right-0 z-20 bg-inherit">Tindakan</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tableBody" class="divide-y divide-slate-100"></tbody>
+                            </table>
+                        </div>
+
+                        <div class="p-4 sm:p-6 border-t border-white/40 bg-gradient-to-r from-white/40 via-brand-50/30 to-white/40 backdrop-blur-xl flex flex-col sm:flex-row items-center justify-between gap-4 rounded-b-[2rem] relative shadow-inner">
+                            <!-- Subtle Glow Accent -->
+                            <div class="absolute top-0 left-1/2 -translate-x-1/2 w-1/3 h-[1px] bg-gradient-to-r from-transparent via-brand-400/30 to-transparent"></div>
+
+                            <!-- Info Jumlah Entri -->
+                            <div class="flex items-center gap-2.5 text-xs sm:text-sm font-medium text-slate-500 relative z-10">
+                                <div class="w-1.5 h-1.5 rounded-full bg-brand-400 shadow-[0_0_6px_rgba(75,169,179,0.6)] animate-pulse"></div>
+                                <div>
+                                    Menampilkan <span class="text-slate-800 font-bold px-1" id="pageInfo">0-0 dari 0</span> entri
+                                </div>
+                            </div>
+
+                            <!-- Kontrol Paginasi Kohesif (Premium Light Pill) -->
+                            <div class="inline-flex items-center p-1.5 bg-white/80 backdrop-blur-md border border-white shadow-[0_8px_25px_rgba(75,169,179,0.12)] rounded-full relative z-10 hover:bg-white transition-colors duration-300">
+                                <!-- Tombol Sebelumnya -->
+                                <button id="btnPrevPage" class="flex items-center justify-center h-9 w-10 sm:w-auto sm:px-4 rounded-full bg-transparent hover:bg-brand-50 text-slate-500 hover:text-brand-600 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-slate-500 transition-all font-semibold text-sm group">
+                                    <i class="fa-solid fa-chevron-left text-xs sm:mr-1.5 transition-transform group-hover:-translate-x-0.5"></i>
+                                    <span class="hidden sm:block">Kembali</span>
+                                </button>
+
+                                <!-- Penampil Angka Halaman -->
+                                <div class="flex items-center justify-center px-4 sm:px-5 h-8 border-x border-slate-200/60 min-w-[5rem] bg-slate-50/50">
+                                    <div class="text-sm font-bold text-slate-600 tracking-wide">
+                                        <span id="currentPageNum" class="text-brand-600 text-base">1</span> 
+                                        <span class="text-slate-300 font-normal mx-1.5">/</span> 
+                                        <span id="totalPagesNum">1</span>
+                                    </div>
+                                </div>
+
+                                <!-- Tombol Berikutnya -->
+                                <button id="btnNextPage" class="flex items-center justify-center h-9 w-10 sm:w-auto sm:px-4 rounded-full bg-transparent hover:bg-brand-50 text-slate-500 hover:text-brand-600 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-slate-500 transition-all font-semibold text-sm group">
+                                    <span class="hidden sm:block sm:mr-1.5">Lanjut</span>
+                                    <i class="fa-solid fa-chevron-right text-xs transition-transform group-hover:translate-x-0.5"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </main>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL - DETAIL -->
+    <div id="detailModal"
+        class="fixed inset-0 z-[60] hidden opacity-0 transition-opacity duration-300 bg-slate-950/55 backdrop-blur-2xl p-4 flex items-center justify-center">
+        <div class="glass-modal rounded-[2.25rem] shadow-2xl w-full max-w-6xl border border-white/70 flex flex-col max-h-[92vh] transform scale-95 transition-transform overflow-hidden"
+            id="detailModalContent">
+            <div
+                class="relative px-6 py-6 md:px-8 md:py-7 bg-[linear-gradient(135deg,rgba(255,255,255,0.94),rgba(241,250,252,0.9))] border-b border-white/80 flex-shrink-0">
+                <div
+                    class="absolute inset-0 pointer-events-none bg-[radial-gradient(circle_at_top_right,rgba(172,226,232,0.35),transparent_28%),radial-gradient(circle_at_bottom_left,rgba(198,232,252,0.32),transparent_30%)]">
+                </div>
+                <div class="relative flex flex-col lg:flex-row lg:items-start lg:justify-between gap-5">
+                    <div class="flex items-start gap-4">
+                        <div
+                            class="w-14 h-14 rounded-[1.5rem] bg-gradient-to-br from-[#4ba9b3] to-[#36848c] border border-white/90 shadow-[0_16px_30px_rgba(117,172,186,0.25)] flex items-center justify-center flex-shrink-0 overflow-hidden">
+                            <i class="fa-solid fa-user-graduate text-2xl text-white"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <div class="eyebrow-label mb-3">PROFIL ALUMNI</div>
+                            <h3 class="text-2xl md:text-3xl font-bold text-slate-900 font-display leading-tight break-words"
+                                id="modalNama">Nama Alumni</h3>
+                            <p class="text-sm md:text-base text-slate-500 mt-2" id="modalNIM">NIM: 000000</p>
+                            <p class="text-sm text-slate-500 mt-3 max-w-2xl leading-relaxed">Rincian profil ditampilkan
+                                dalam susunan yang lebih ringkas agar mudah dibaca, dibandingkan, dan ditinjau ulang.
+                            </p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3 self-start lg:self-auto">
+                        <div class="hidden sm:flex flex-col items-end text-right">
+                            <span class="text-[11px] uppercase tracking-[0.24em] text-slate-400 font-semibold">Tinjauan
+                                Data</span>
+                            <span class="text-sm font-semibold text-slate-700">Ringkasan Alumni</span>
+                        </div>
+                        <button id="closeModalBtn"
+                            class="text-slate-500 hover:text-slate-900 p-2.5 rounded-full hover:bg-white/70 border border-white/80 shadow-sm">
+                            <i class="fa-solid fa-xmark text-xl"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div
+                class="p-4 md:p-6 overflow-y-auto flex-1 custom-scrollbar modal-scroll-area bg-[linear-gradient(180deg,rgba(248,252,253,0.92),rgba(243,248,250,0.9))]">
+                <div class="grid gap-5 xl:grid-cols-[280px_minmax(0,1fr)] items-start">
+                    <aside class="space-y-5 xl:sticky xl:top-0">
+                        <section
+                            class="rounded-[1.75rem] border border-white/80 bg-white/85 p-5 shadow-[0_16px_35px_rgba(117,172,186,0.08)]">
+                            <div class="eyebrow-label mb-3">IDENTITAS</div>
+                            <div class="space-y-3 text-slate-700">
+                                <div class="flex items-center justify-between gap-3">
+                                    <span
+                                        class="text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">Nama</span>
+                                    <span class="text-sm font-semibold text-slate-800 text-right break-words"
+                                        id="modalNamaMini">Nama Alumni</span>
+                                </div>
+                                <div class="flex items-center justify-between gap-3">
+                                    <span
+                                        class="text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">NIM</span>
+                                    <span class="text-sm font-semibold text-slate-800" id="modalNIMMini">000000</span>
+                                </div>
+                                <div
+                                    class="rounded-[1.25rem] bg-gradient-to-br from-white to-[#eef8fa] border border-slate-100 px-4 py-3">
+                                    <p class="text-xs font-semibold text-slate-400 uppercase tracking-[0.16em] mb-1">
+                                        Status Profil</p>
+                                    <p class="text-sm font-semibold text-slate-700">Terbuka untuk peninjauan detail</p>
+                                </div>
+                            </div>
+                        </section>
+
+                        <section
+                            class="rounded-[1.75rem] border border-white/80 bg-white/85 p-5 shadow-[0_16px_35px_rgba(117,172,186,0.08)]">
+                            <div class="eyebrow-label mb-3">AKSI CEPAT</div>
+                            <div class="space-y-3 text-sm text-slate-600">
+                                <p class="leading-relaxed">Gunakan tombol di bagian bawah untuk menandai validasi
+                                    apabila profil perlu disetujui.</p>
+                                <p class="leading-relaxed">Setiap blok informasi tetap mempertahankan field data asli
+                                    agar isi tidak berubah.</p>
+                            </div>
+                        </section>
+                    </aside>
+
+                    <div class="space-y-5 min-w-0">
+                        <section
+                            class="rounded-[1.75rem] border border-white/80 bg-white/85 p-5 md:p-6 shadow-[0_16px_35px_rgba(117,172,186,0.08)]">
+                            <h4 class="section-label section-label-cyan">
+                                <i class="fa-solid fa-graduation-cap mr-2"></i>Rincian Akademik
+                            </h4>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div class="detail-chip">
+                                    <p class="text-xs text-slate-500 mb-1">Tahun Masuk</p>
+                                    <p class="text-sm font-medium text-slate-800" id="m-tahun-masuk">-</p>
+                                </div>
+                                <div class="detail-chip">
+                                    <p class="text-xs text-slate-500 mb-1">Tanggal Lulus</p>
+                                    <p class="text-sm font-medium text-slate-800" id="m-tanggal-lulus">-</p>
+                                </div>
+                                <div class="detail-chip">
+                                    <p class="text-xs text-slate-500 mb-1">Fakultas</p>
+                                    <p class="text-sm font-medium text-slate-800" id="m-fakultas">-</p>
+                                </div>
+                                <div class="detail-chip">
+                                    <p class="text-xs text-slate-500 mb-1">Program Studi</p>
+                                    <p class="text-sm font-medium text-slate-800" id="m-prodi">-</p>
+                                </div>
+                            </div>
+                        </section>
+
+                        <section
+                            class="rounded-[1.75rem] border border-white/80 bg-white/85 p-5 md:p-6 shadow-[0_16px_35px_rgba(117,172,186,0.08)]">
+                            <h4 class="section-label section-label-emerald">
+                                <i class="fa-solid fa-circle-info mr-2"></i>Rincian Umum
+                            </h4>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div class="detail-chip">
+                                    <p class="text-xs text-slate-500 mb-1">Nomor HP</p>
+                                    <p class="text-sm font-medium text-slate-800" id="m-hp">-</p>
+                                </div>
+                                <div class="detail-chip">
+                                    <p class="text-xs text-slate-500 mb-1">Email</p>
+                                    <p class="text-sm font-medium text-slate-800 break-all" id="m-email">-</p>
+                                </div>
+                                <div class="detail-chip">
+                                    <p class="text-xs text-slate-500 mb-1">Alamat Bekerja</p>
+                                    <p class="text-sm font-medium text-slate-800" id="m-alamat">-</p>
+                                </div>
+                            </div>
+                        </section>
+
+                        <section
+                            class="rounded-[1.75rem] border border-white/80 bg-white/85 p-5 md:p-6 shadow-[0_16px_35px_rgba(117,172,186,0.08)]">
+                            <h4 class="section-label section-label-amber">
+                                <i class="fa-solid fa-briefcase mr-2"></i>Rincian Pekerjaan Kini
+                            </h4>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div class="detail-chip">
+                                    <p class="text-xs text-slate-500 mb-1">Tempat Bekerja</p>
+                                    <p class="text-sm font-medium text-slate-800" id="m-tempat-present">-</p>
+                                </div>
+                                <div class="detail-chip">
+                                    <p class="text-xs text-slate-500 mb-1">Posisi Jabatan</p>
+                                    <p class="text-sm font-medium text-slate-800" id="m-posisi-present">-</p>
+                                </div>
+                                <div class="detail-chip">
+                                    <p class="text-xs text-slate-500 mb-1">Status Pekerjaan</p>
+                                    <p class="text-sm font-medium text-slate-800" id="m-status-present">-</p>
+                                </div>
+                                <div class="detail-chip">
+                                    <p class="text-xs text-slate-500 mb-1">Sosial Kantor</p><a href="#" target="_blank"
+                                        id="m-sosmed-present"
+                                        class="text-xs text-[#2f7f89] hover:text-[#235e66] break-all">-</a>
+                                </div>
+                            </div>
+                        </section>
+
+                        <section
+                            class="rounded-[1.75rem] border border-white/80 bg-white/85 p-5 md:p-6 shadow-[0_16px_35px_rgba(117,172,186,0.08)]">
+                            <h4 class="section-label section-label-sky">
+                                <i class="fa-solid fa-clock-rotate-left mr-2"></i>Rincian Pekerjaan Sebelumnya
+                            </h4>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div class="detail-chip">
+                                    <p class="text-xs text-slate-500 mb-1">Tempat Bekerja</p>
+                                    <p class="text-sm font-medium text-slate-800" id="m-tempat-terakhir">-</p>
+                                </div>
+                                <div class="detail-chip">
+                                    <p class="text-xs text-slate-500 mb-1">Posisi Jabatan</p>
+                                    <p class="text-sm font-medium text-slate-800" id="m-posisi-terakhir">-</p>
+                                </div>
+                                <div class="detail-chip">
+                                    <p class="text-xs text-slate-500 mb-1">Status Pekerjaan</p>
+                                    <p class="text-sm font-medium text-slate-800" id="m-status-terakhir">-</p>
+                                </div>
+                                <div class="detail-chip">
+                                    <p class="text-xs text-slate-500 mb-1">Sosial Kantor</p><a href="#" target="_blank"
+                                        id="m-sosmed-terakhir"
+                                        class="text-xs text-[#2f7f89] hover:text-[#235e66] break-all">-</a>
+                                </div>
+                            </div>
+                        </section>
+
+                        <section
+                            class="rounded-[1.75rem] border border-white/80 bg-white/85 p-5 md:p-6 shadow-[0_16px_35px_rgba(117,172,186,0.08)]">
+                            <h4 class="section-label section-label-slate">
+                                <i class="fa-solid fa-satellite-dish mr-2"></i>Jejak Daring
+                            </h4>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+                                <div class="detail-social-card">
+                                    <div class="flex items-center text-[#0A66C2]"><i
+                                            class="fa-brands fa-linkedin text-lg mr-2"></i><span
+                                            class="text-xs font-semibold">LinkedIn</span></div>
+                                    <a href="#" target="_blank" id="m-linkedin"
+                                        class="text-[11px] text-slate-600 hover:text-[#2f7f89] break-all">-</a>
+                                </div>
+                                <div class="detail-social-card">
+                                    <div class="flex items-center text-pink-500"><i
+                                            class="fa-brands fa-instagram text-lg mr-2"></i><span
+                                            class="text-xs font-semibold">Instagram</span></div>
+                                    <p id="m-instagram" class="text-[11px] text-slate-600 truncate">-</p>
+                                </div>
+                                <div class="detail-social-card">
+                                    <div class="flex items-center text-slate-700"><i
+                                            class="fa-brands fa-tiktok text-lg mr-2"></i><span
+                                            class="text-xs font-semibold">TikTok</span></div>
+                                    <p id="m-tiktok" class="text-[11px] text-slate-600 truncate">-</p>
+                                </div>
+                                <div class="detail-social-card">
+                                    <div class="flex items-center text-[#1877F2]"><i
+                                            class="fa-brands fa-facebook text-lg mr-2"></i><span
+                                            class="text-xs font-semibold">Facebook</span></div>
+                                    <p id="m-facebook" class="text-[11px] text-slate-600 truncate">-</p>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
+                </div>
+            </div>
+
+            <div
+                class="p-4 md:p-5 border-t border-white/80 bg-white/85 rounded-b-[2.25rem] flex justify-between items-center flex-shrink-0 gap-3">
+                <!-- Tombol Validasi (hanya muncul untuk Perlu Divalidasi) -->
+                <button id="validateBtn"
+                    class="hidden px-5 py-2.5 bg-[#eaf7f6] hover:bg-[#def1ee] text-[#2f7f89] text-sm font-semibold rounded-full border border-[#c7e7e9] transition-all flex items-center gap-2 shadow-sm">
+                    <i class="fa-solid fa-shield-check"></i>
+                    Tandai Valid
+                </button>
+                <div id="validateBtnPlaceholder"></div>
+                <button id="closeModalBtnFooter"
+                    class="px-6 py-2.5 bg-white hover:bg-[#f2fafb] text-slate-700 text-sm font-medium rounded-full border border-slate-200 shadow-sm">
+                    Tutup Detail
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL KONFIRMASI VALIDASI -->
+    <div id="validateModal"
+        class="hidden fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/70 backdrop-blur-2xl">
+        <div id="validateModalContent"
+            class="glass-modal w-full max-w-sm mx-4 rounded-[2rem] shadow-2xl border border-white/10 transform transition-all scale-95 opacity-0 duration-200">
+            <!-- Header -->
+            <div class="p-5 border-b border-white/10 flex items-center gap-3 bg-white/5">
+                <div
+                    class="w-10 h-10 rounded-2xl bg-brand-500/10 border border-brand-400/20 flex items-center justify-center">
+                    <i class="fa-solid fa-shield-check text-brand-300"></i>
+                </div>
+                <div>
+                    <h3 class="text-sm font-semibold text-white font-display">Konfirmasi Validasi</h3>
+                    <p class="text-xs text-slate-400">Tindakan ini akan memperbarui status alumni.</p>
+                </div>
+            </div>
+            <!-- Body -->
+            <div class="p-5 space-y-4">
+                <p class="text-sm text-slate-300">Apakah Anda ingin menyetujui profil alumni ini? Status akan berubah
+                    menjadi <span class="text-brand-300 font-semibold">Tervalidasi</span>.</p>
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-2">
+                        <i class="fa-solid fa-lock mr-1"></i>Masukkan kata sandi kurator untuk melanjutkan
+                    </label>
+                    <input id="validatePasswordInput" type="password" placeholder="Kata sandi"
+                        autocomplete="current-password"
+                        class="dashboard-input block w-full px-3 py-2.5 text-sm border border-white/10 rounded-2xl bg-dark-bg/80 text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-transparent transition-all">
+                    <p id="validateError"
+                        class="hidden mt-2 text-xs text-rose-300 bg-rose-500/10 border border-rose-400/20 px-3 py-1.5 rounded-full">
+                        <i class="fa-solid fa-circle-exclamation mr-1"></i>Kata sandi belum cocok. Silakan ulangi.
+                    </p>
+                </div>
+            </div>
+            <!-- Footer -->
+            <div class="p-4 border-t border-white/10 flex justify-end gap-3 bg-white/5 rounded-b-[2rem]">
+                <button id="validateCancelBtn"
+                    class="px-4 py-2 text-sm text-slate-300 hover:text-white bg-white/5 hover:bg-white/10 rounded-full border border-white/10 transition-colors">
+                    Batal
+                </button>
+                <button id="validateConfirmBtn"
+                    class="px-5 py-2 text-sm font-medium text-white bg-gradient-to-r from-brand-500 via-accent-500 to-brand-700 hover:from-brand-400 hover:via-accent-600 hover:to-brand-600 rounded-full transition-colors flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
+                    disabled>
+                    <i class="fa-solid fa-check"></i>Setujui dan Validasi
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCRIPTS -->
+    <script src="js/cursor-fx.js"></script>
+    <script src="js/config.js"></script>
+    <script src="js/utils.js"></script>
+    <script src="js/app.js"></script>
+</body>
+
+</html>

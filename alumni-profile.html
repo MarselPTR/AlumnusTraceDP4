@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AlumnusTrace - Profil Alumni</title>
+    <link rel="icon" type="image/png" href="img/favicon.png">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Manrope', 'sans-serif']
+                    },
+                    colors: {
+                        brand: { 50: '#f8fcfd', 100: '#e9f7f8', 300: '#8bcfd4', 400: '#66bfc8', 500: '#4fa9b3', 600: '#388b95', 700: '#2f7f89', 900: '#17313a' },
+                        accent: { 500: '#9bcbd4', 600: '#7ab7c4' },
+                        dark: { bg: '#f6fbfb', card: '#ffffff', border: '#d7eaec' }
+                    },
+                    animation: {
+                        'fade-in': 'fadeIn 0.35s ease-out',
+                        'slide-up': 'slideUp 0.45s ease-out',
+                        'float-soft': 'floatSoft 7s ease-in-out infinite'
+                    },
+                    keyframes: {
+                        fadeIn: { '0%': { opacity: '0' }, '100%': { opacity: '1' } },
+                        slideUp: { '0%': { opacity: '0', transform: 'translateY(18px)' }, '100%': { opacity: '1', transform: 'translateY(0)' } },
+                        floatSoft: { '0%,100%': { transform: 'translate3d(0,0,0)' }, '50%': { transform: 'translate3d(0,-10px,0)' } }
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        .profile-hero-gradient {
+            background: linear-gradient(135deg, rgba(241, 249, 251, 0.97), rgba(248, 252, 253, 0.95));
+        }
+
+        .info-card {
+            background: rgba(255, 255, 255, 0.85);
+            border: 1px solid rgba(215, 234, 236, 0.6);
+            border-radius: 1.2rem;
+            padding: 1rem 1.25rem;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .info-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 28px rgba(117, 172, 186, 0.1);
+        }
+
+        .info-card .info-label {
+            font-size: 0.68rem;
+            text-transform: uppercase;
+            letter-spacing: 0.16em;
+            color: #94a3b8;
+            font-weight: 600;
+            margin-bottom: 0.35rem;
+        }
+
+        .info-card .info-value {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: #1e293b;
+            word-break: break-word;
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            margin-bottom: 1rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 1px solid rgba(215, 234, 236, 0.5);
+        }
+
+        .section-header .section-icon {
+            width: 2rem;
+            height: 2rem;
+            border-radius: 0.65rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            flex-shrink: 0;
+        }
+
+        .section-header h3 {
+            font-size: 0.8rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+            color: #475569;
+        }
+
+        .social-card {
+            background: rgba(255, 255, 255, 0.8);
+            border: 1px solid rgba(215, 234, 236, 0.5);
+            border-radius: 1rem;
+            padding: 0.85rem 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+        }
+
+        .stat-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .anim-enter {
+            animation: slideUp 0.5s ease-out both;
+        }
+
+        .anim-enter-d1 {
+            animation: slideUp 0.5s ease-out 0.08s both;
+        }
+
+        .anim-enter-d2 {
+            animation: slideUp 0.5s ease-out 0.16s both;
+        }
+
+        .anim-enter-d3 {
+            animation: slideUp 0.5s ease-out 0.24s both;
+        }
+
+        .anim-enter-d4 {
+            animation: slideUp 0.5s ease-out 0.32s both;
+        }
+
+        .anim-enter-d5 {
+            animation: slideUp 0.5s ease-out 0.40s both;
+        }
+    </style>
+</head>
+
+<body
+    class="app-shell profile-shell text-slate-800 font-sans antialiased overflow-x-hidden min-h-screen flex flex-col page-transition-ready">
+    <canvas id="cursorCanvas" class="cursor-canvas" aria-hidden="true"></canvas>
+    <div class="ambient-grid" aria-hidden="true"></div>
+    <div class="ambient-orb orb-one" aria-hidden="true"></div>
+    <div class="ambient-orb orb-two" aria-hidden="true"></div>
+    <div class="ambient-orb orb-three" aria-hidden="true"></div>
+    <div class="ambient-line" aria-hidden="true"></div>
+
+    <main class="relative z-10 flex-1 p-4 md:p-6 lg:p-8">
+        <div class="max-w-[1200px] mx-auto space-y-5">
+
+            <!-- ── Navbar (matching dashboard) ────────────────────── -->
+            <nav
+                class="glass rounded-full border border-white/10 px-5 py-2.5 flex items-center justify-between gap-4 anim-enter">
+                <div class="flex items-center gap-3">
+                    <div
+                        class="w-9 h-9 rounded-xl bg-white/90 flex items-center justify-center overflow-hidden border border-white/80 shadow-sm">
+                        <img src="img/logo-icon.png?v=2" alt="AlumnusTrace" class="w-7 h-7 object-contain">
+                    </div>
+                    <span
+                        class="text-sm font-bold text-slate-800 font-display tracking-wide hidden sm:block">AlumnusTrace</span>
+                </div>
+                <div class="flex items-center gap-2.5">
+                    <button id="backToDashboardBtn"
+                        class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/90 border border-slate-200 text-slate-700 text-[11px] font-semibold hover:bg-white transition-colors shadow-sm tracking-wide">
+                        <i class="fa-solid fa-arrow-left text-[9px]"></i>Kembali
+                    </button>
+                    <button id="logoutBtn"
+                        class="group inline-flex items-center justify-center gap-1.5 h-8 px-4 text-[11px] text-slate-400 hover:text-rose-700 bg-transparent hover:bg-rose-100/80 rounded-full transition-all duration-300 font-medium leading-none">
+                        <span>Logout</span>
+                        <i
+                            class="fa-solid fa-arrow-right-from-bracket text-[10px] opacity-60 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all duration-200"></i>
+                    </button>
+                </div>
+            </nav>
+
+            <!-- ── Hero Card — Name, NIM, Status, Quick Stats ─────── -->
+            <section
+                class="rounded-[2rem] overflow-hidden border border-white/80 shadow-[0_24px_50px_rgba(117,172,186,0.08)] anim-enter-d1">
+                <div class="profile-hero-gradient relative px-6 py-8 md:px-10 md:py-10">
+                    <div
+                        class="absolute inset-0 pointer-events-none bg-[radial-gradient(circle_at_top_right,rgba(172,226,232,0.28),transparent_32%),radial-gradient(circle_at_bottom_left,rgba(198,232,252,0.22),transparent_30%)]">
+                    </div>
+
+                    <div class="relative flex flex-col lg:flex-row lg:items-center gap-6">
+                        <!-- Avatar + Name -->
+                        <div class="flex items-start gap-5 flex-1 min-w-0">
+                            <div
+                                class="w-16 h-16 md:w-20 md:h-20 rounded-2xl bg-gradient-to-br from-[#4ba9b3] to-[#36848c] shadow-lg border border-white/90 flex items-center justify-center flex-shrink-0 overflow-hidden">
+                                <i class="fa-solid fa-user-graduate text-3xl md:text-4xl text-white"></i>
+                            </div>
+                            <div class="min-w-0">
+                                <div class="eyebrow-label mb-2">PROFIL ALUMNI</div>
+                                <h1 class="text-2xl sm:text-3xl md:text-4xl font-bold text-slate-900 font-display leading-tight break-words"
+                                    id="modalNama">Nama Alumni</h1>
+                                <p class="text-sm text-slate-500 mt-1.5 font-mono" id="modalNIM">NIM: 000000</p>
+                            </div>
+                        </div>
+
+                        <!-- Status Badge -->
+                        <div class="flex flex-wrap items-center gap-3 lg:flex-shrink-0">
+                            <div class="stat-pill bg-[#eaf7f6] text-[#2f7f89] border border-[#c7e7e9]">
+                                <i class="fa-solid fa-circle text-[6px]"></i>
+                                <span id="profileStatusBadge">-</span>
+                            </div>
+                            <button id="validateBtn"
+                                class="hidden stat-pill bg-brand-700 text-white border border-brand-600 hover:bg-brand-600 transition-colors cursor-pointer shadow-sm">
+                                <i class="fa-solid fa-shield-check text-[10px]"></i>Tandai Valid
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Quick Stats Grid -->
+                    <div class="relative grid grid-cols-2 md:grid-cols-4 gap-3 mt-7">
+                        <div class="info-card">
+                            <p class="info-label">Tahun Masuk</p>
+                            <p class="info-value" id="m-tahun-masuk">-</p>
+                        </div>
+                        <div class="info-card">
+                            <p class="info-label">Tanggal Lulus</p>
+                            <p class="info-value" id="m-tanggal-lulus">-</p>
+                        </div>
+                        <div class="info-card">
+                            <p class="info-label">Fakultas</p>
+                            <p class="info-value" id="m-fakultas">-</p>
+                        </div>
+                        <div class="info-card">
+                            <p class="info-label">Program Studi</p>
+                            <p class="info-value truncate" id="m-prodi">-</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ── Content Grid ───────────────────────────────────── -->
+            <div class="grid gap-5 lg:grid-cols-[1fr_320px] items-start">
+
+                <!-- Left Column — Details -->
+                <div class="space-y-5">
+
+                    <!-- Rincian Akademik -->
+                    <section class="profile-panel rounded-[1.6rem] p-5 md:p-6 anim-enter-d2">
+                        <div class="section-header">
+                            <div class="section-icon bg-brand-100 text-brand-700"><i
+                                    class="fa-solid fa-graduation-cap"></i></div>
+                            <h3>Rincian Akademik</h3>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div class="info-card">
+                                <p class="info-label">Tahun Masuk</p>
+                                <p class="info-value" id="m-tahun-masuk-copy">-</p>
+                            </div>
+                            <div class="info-card">
+                                <p class="info-label">Tanggal Lulus</p>
+                                <p class="info-value" id="m-tanggal-lulus-copy">-</p>
+                            </div>
+                            <div class="info-card">
+                                <p class="info-label">Fakultas</p>
+                                <p class="info-value" id="m-fakultas-copy">-</p>
+                            </div>
+                            <div class="info-card">
+                                <p class="info-label">Program Studi</p>
+                                <p class="info-value" id="m-prodi-copy">-</p>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Rincian Umum -->
+                    <section class="profile-panel rounded-[1.6rem] p-5 md:p-6 anim-enter-d3">
+                        <div class="section-header">
+                            <div class="section-icon bg-emerald-50 text-emerald-600"><i
+                                    class="fa-solid fa-circle-info"></i></div>
+                            <h3>Informasi Kontak</h3>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                            <div class="info-card">
+                                <p class="info-label">Nomor HP</p>
+                                <p class="info-value" id="m-hp">-</p>
+                            </div>
+                            <div class="info-card">
+                                <p class="info-label">Email</p>
+                                <p class="info-value break-all" id="m-email">-</p>
+                            </div>
+                            <div class="info-card">
+                                <p class="info-label">Alamat Bekerja</p>
+                                <p class="info-value" id="m-alamat">-</p>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Pekerjaan Kini -->
+                    <section class="profile-panel rounded-[1.6rem] p-5 md:p-6 anim-enter-d4">
+                        <div class="section-header">
+                            <div class="section-icon bg-amber-50 text-amber-600"><i class="fa-solid fa-briefcase"></i>
+                            </div>
+                            <h3>Pekerjaan Kini</h3>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            <div class="info-card">
+                                <p class="info-label">Tempat Bekerja</p>
+                                <p class="info-value" id="m-tempat-present">-</p>
+                            </div>
+                            <div class="info-card">
+                                <p class="info-label">Posisi Jabatan</p>
+                                <p class="info-value" id="m-posisi-present">-</p>
+                            </div>
+                            <div class="info-card">
+                                <p class="info-label">Status Pekerjaan</p>
+                                <p class="info-value" id="m-status-present">-</p>
+                            </div>
+                            <div class="info-card">
+                                <p class="info-label">Sosial Kantor</p><a href="#" target="_blank" id="m-sosmed-present"
+                                    class="text-xs text-[#2f7f89] hover:text-[#235e66] break-all font-medium">-</a>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Pekerjaan Sebelumnya -->
+                    <section class="profile-panel rounded-[1.6rem] p-5 md:p-6 anim-enter-d5">
+                        <div class="section-header">
+                            <div class="section-icon bg-sky-50 text-sky-600"><i
+                                    class="fa-solid fa-clock-rotate-left"></i></div>
+                            <h3>Pekerjaan Sebelumnya</h3>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            <div class="info-card">
+                                <p class="info-label">Tempat Bekerja</p>
+                                <p class="info-value" id="m-tempat-terakhir">-</p>
+                            </div>
+                            <div class="info-card">
+                                <p class="info-label">Posisi Jabatan</p>
+                                <p class="info-value" id="m-posisi-terakhir">-</p>
+                            </div>
+                            <div class="info-card">
+                                <p class="info-label">Status Pekerjaan</p>
+                                <p class="info-value" id="m-status-terakhir">-</p>
+                            </div>
+                            <div class="info-card">
+                                <p class="info-label">Sosial Kantor</p><a href="#" target="_blank"
+                                    id="m-sosmed-terakhir"
+                                    class="text-xs text-[#2f7f89] hover:text-[#235e66] break-all font-medium">-</a>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- Right Column — Sidebar -->
+                <div class="space-y-5 lg:sticky lg:top-6">
+
+                    <!-- Ikhtisar Profil -->
+                    <section class="profile-panel rounded-[1.6rem] p-5 anim-enter-d2">
+                        <div class="section-header">
+                            <div class="section-icon bg-slate-100 text-slate-600"><i class="fa-solid fa-id-card"></i>
+                            </div>
+                            <h3>Ikhtisar</h3>
+                        </div>
+                        <div class="space-y-3">
+                            <div class="flex items-center justify-between gap-3">
+                                <span
+                                    class="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">Nama</span>
+                                <span class="text-sm font-semibold text-slate-800 text-right break-words max-w-[180px]"
+                                    id="modalNamaMini">Nama Alumni</span>
+                            </div>
+                            <div class="h-px bg-slate-100"></div>
+                            <div class="flex items-center justify-between gap-3">
+                                <span
+                                    class="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">NIM</span>
+                                <span class="text-sm font-semibold text-slate-800 font-mono"
+                                    id="modalNIMMini">000000</span>
+                            </div>
+                            <div class="h-px bg-slate-100"></div>
+                            <div class="flex items-center justify-between gap-3">
+                                <span
+                                    class="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">Fakultas</span>
+                                <span class="text-sm font-semibold text-slate-800 text-right break-words max-w-[180px]"
+                                    id="m-fakultas-mini">-</span>
+                            </div>
+                            <div class="h-px bg-slate-100"></div>
+                            <div class="flex items-center justify-between gap-3">
+                                <span
+                                    class="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">Program
+                                    Studi</span>
+                                <span class="text-sm font-semibold text-slate-800 text-right break-words max-w-[180px]"
+                                    id="m-prodi-mini">-</span>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Jejak Daring -->
+                    <section class="profile-panel rounded-[1.6rem] p-5 anim-enter-d3">
+                        <div class="section-header">
+                            <div class="section-icon bg-indigo-50 text-indigo-500"><i
+                                    class="fa-solid fa-satellite-dish"></i></div>
+                            <h3>Jejak Daring</h3>
+                        </div>
+                        <div class="space-y-3">
+                            <div class="social-card">
+                                <div class="flex items-center gap-2 text-[#0A66C2]"><i
+                                        class="fa-brands fa-linkedin text-base"></i><span
+                                        class="text-xs font-bold">LinkedIn</span></div>
+                                <a href="#" target="_blank" id="m-linkedin"
+                                    class="text-[11px] text-slate-500 hover:text-[#2f7f89] break-all leading-relaxed">-</a>
+                            </div>
+                            <div class="social-card">
+                                <div class="flex items-center gap-2 text-pink-500"><i
+                                        class="fa-brands fa-instagram text-base"></i><span
+                                        class="text-xs font-bold">Instagram</span></div>
+                                <p id="m-instagram" class="text-[11px] text-slate-500 truncate">-</p>
+                            </div>
+                            <div class="social-card">
+                                <div class="flex items-center gap-2 text-slate-700"><i
+                                        class="fa-brands fa-tiktok text-base"></i><span
+                                        class="text-xs font-bold">TikTok</span></div>
+                                <p id="m-tiktok" class="text-[11px] text-slate-500 truncate">-</p>
+                            </div>
+                            <div class="social-card">
+                                <div class="flex items-center gap-2 text-[#1877F2]"><i
+                                        class="fa-brands fa-facebook text-base"></i><span
+                                        class="text-xs font-bold">Facebook</span></div>
+                                <p id="m-facebook" class="text-[11px] text-slate-500 truncate">-</p>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Footer -->
+                    <div class="text-center py-3 anim-enter-d4">
+                        <p class="text-[10px] text-slate-400 tracking-wider uppercase font-semibold">AlumnusTrace
+                            &middot; Sistem Penelusuran Alumni</p>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Validate Modal (unchanged) -->
+    <div id="validateModal"
+        class="hidden fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/55 backdrop-blur-2xl p-4">
+        <div id="validateModalContent"
+            class="profile-panel w-full max-w-md mx-4 rounded-[2rem] shadow-2xl border border-white/80 transform transition-all scale-95 opacity-0 duration-200 overflow-hidden">
+            <div class="p-5 border-b border-white/80 flex items-center gap-3 bg-white/85">
+                <div
+                    class="w-10 h-10 rounded-2xl bg-[#eaf7f6] border border-[#c7e7e9] flex items-center justify-center text-[#2f7f89]">
+                    <i class="fa-solid fa-shield-check"></i>
+                </div>
+                <div>
+                    <h3 class="text-sm font-semibold text-slate-900 font-display">Konfirmasi Validasi</h3>
+                    <p class="text-xs text-slate-500">Tindakan ini akan memperbarui status alumni.</p>
+                </div>
+            </div>
+            <div class="p-5 space-y-4 bg-[linear-gradient(180deg,rgba(248,252,253,0.96),rgba(244,249,250,0.94))]">
+                <p class="text-sm text-slate-600">Apakah Anda ingin menyetujui profil alumni ini? Status akan berubah
+                    menjadi <span class="text-[#2f7f89] font-semibold">Tervalidasi</span>.</p>
+                <div>
+                    <label class="block text-xs font-medium text-slate-500 mb-2">
+                        <i class="fa-solid fa-lock mr-1"></i>Masukkan kata sandi kurator untuk melanjutkan
+                    </label>
+                    <input id="validatePasswordInput" type="password" placeholder="Kata sandi"
+                        autocomplete="current-password"
+                        class="dashboard-input block w-full px-3 py-2.5 text-sm border border-white/10 rounded-2xl bg-white/90 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-transparent transition-all">
+                    <p id="validateError"
+                        class="hidden mt-2 text-xs text-rose-700 bg-rose-500/10 border border-rose-200 px-3 py-1.5 rounded-full">
+                        <i class="fa-solid fa-circle-exclamation mr-1"></i>Kata sandi belum cocok. Silakan ulangi.
+                    </p>
+                </div>
+            </div>
+            <div class="p-4 border-t border-white/80 flex justify-end gap-3 bg-white/85 rounded-b-[2rem]">
+                <button id="validateCancelBtn"
+                    class="px-4 py-2 text-sm text-slate-600 hover:text-slate-900 bg-white hover:bg-slate-50 rounded-full border border-slate-200 transition-colors">
+                    Batal
+                </button>
+                <button id="validateConfirmBtn"
+                    class="px-5 py-2 text-sm font-medium text-white bg-gradient-to-r from-brand-500 via-accent-500 to-brand-600 hover:from-brand-400 hover:via-accent-600 hover:to-brand-500 rounded-full transition-colors flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
+                    disabled>
+                    <i class="fa-solid fa-check"></i>Setujui dan Validasi
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/cursor-fx.js"></script>
+    <script src="js/config.js"></script>
+    <script src="js/utils.js"></script>
+    <script src="js/profile.js"></script>
+</body>
+
+</html>
